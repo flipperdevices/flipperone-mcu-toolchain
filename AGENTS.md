@@ -18,7 +18,7 @@ Docker image.
 | `python/` | The bundle's Python packages and their hashed universal lock; `README.md` there says how to change them |
 | `docs/dependencies.md` | How to update a component, and the `manifest.json` reference |
 | `docker/Dockerfile` | The image built from the Linux bundles |
-| `.github/workflows/` | `build.yml` (PRs, `dev`, and called by the release), `release.yml` (tags `v<N>`), `upstream.yml` (weekly pin check and mirror) |
+| `.github/workflows/` | `build.yml` (PRs, `dev`, and called by the release; `ok` sums up its jobs for the ruleset), `release.yml` (tags `v<N>`), `upstream.yml` (weekly pin check and mirror) |
 | `tests/` | Host unit tests; `smoke/run.py` tests a real unpacked bundle by building the RP2350 project in `smoke/blink` |
 
 ## Rules that are easy to get wrong
@@ -30,7 +30,7 @@ Docker image.
 - A bundle must be assembled on its own platform, because the pip component runs the
   bundled interpreter.
 - Use only upstream releases that are at least two weeks old.
-- The default branch is `dev`.
+- The default branch is `dev`. Changes reach it only through pull requests, with the Build workflow's `ok` check passing; never push to `dev` directly.
 
 ## Checks
 

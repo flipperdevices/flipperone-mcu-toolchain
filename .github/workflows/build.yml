@@ -171,3 +171,18 @@ jobs:
           # As the image's own non-root user, with the bundle read-only and only the image ENV.
           docker run --rm -v "$PWD:/src:ro" -w /src flipperone-mcu-toolchain:ci \
             python3 tests/smoke/run.py --work /tmp/smoke
+
+  # The one check the dev ruleset requires, so adding a job or a platform needs no
+  # change to the ruleset: it fails unless every job above succeeded.
+  ok:
+    if: always()
+    needs: [lint, assemble, oldest-glibc, docker]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done

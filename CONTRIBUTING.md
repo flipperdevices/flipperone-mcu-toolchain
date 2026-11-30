@@ -1,11 +1,21 @@
 # Contributing
 
-Branch from `dev` and open a pull request against it. CI does the following:
+Changes reach `dev` only through pull requests: branch from `dev` and open a pull request against it. A ruleset on `dev` requires the Build workflow's `ok` check, which passes when every other job did. CI does the following:
 - assembles all five platforms on their native runners and smoke-tests each bundle
 - smoke-tests both Linux bundles on the oldest supported glibc, without the system USB
   libraries the bundle ships
 - builds the Docker image for both architectures
 - smoke-tests the Docker image as its non-root user, using only the image's `ENV`
+
+Each run keeps its bundles as artifacts named `toolchain-<platform>`, so a change can be tried in a project before it is released:
+
+```shell
+gh run download <run-id> -R flipperdevices/flipperone-mcu-toolchain -n toolchain-darwin-arm64 -D pr-bundle
+mkdir pr-bundle/unpacked && tar -xzf pr-bundle/*.tar.gz -C pr-bundle/unpacked
+. pr-bundle/unpacked/fbtenv.sh   # .\fbtenv.ps1 from the unpacked .zip on Windows
+```
+
+Its tag is `dev-<commit>`, not a release tag, so a project that checks its pinned release will report the difference.
 
 ## Updating dependencies
 
