@@ -249,7 +249,7 @@
     {
       "name": "openocd",
       "kind": "archive",
-      "version": "0.12.0+dev-flipper-v1",
+      "version": "0.12.0+dev-flipper-v2",
       "license": "GPL-2.0-or-later",
       "homepage": "https://github.com/flipperdevices/openocd",
       "license_files": [
@@ -266,28 +266,28 @@
         "args": [
           "--version"
         ],
-        "expect": "0.12.0+dev-flipper-v1"
+        "expect": "0.12.0+dev-flipper-v2"
       },
       "assets": {
         "linux-x86_64": {
-          "url": "https://github.com/flipperdevices/openocd/releases/download/flipper-v1/openocd-flipper-v1-linux-x86_64.tar.gz",
-          "sha256": "ab27623d45d7eb32d398e0ae7c744db7efabb3186bad244ddfe3ec9af5ec9961"
+          "url": "https://github.com/flipperdevices/openocd/releases/download/flipper-v2/openocd-flipper-v2-linux-x86_64.tar.gz",
+          "sha256": "6945352374b693a56546083e1f54ac6abdd6f4b63c7cc8513d7168366a00cf2a"
         },
         "linux-aarch64": {
-          "url": "https://github.com/flipperdevices/openocd/releases/download/flipper-v1/openocd-flipper-v1-linux-aarch64.tar.gz",
-          "sha256": "916fe948d4f01a4f857d95917a1a40fd1fa5d3ddab5c32aaa787ea09d36756a7"
+          "url": "https://github.com/flipperdevices/openocd/releases/download/flipper-v2/openocd-flipper-v2-linux-aarch64.tar.gz",
+          "sha256": "2e18e6efaa61682657c7c6f13a0d28ab7f059159d77b275e681af92664768a4d"
         },
         "darwin-arm64": {
-          "url": "https://github.com/flipperdevices/openocd/releases/download/flipper-v1/openocd-flipper-v1-darwin-arm64.tar.gz",
-          "sha256": "e2a480ffa1498fa6f591fb16ba52ad2c62d75c230c3e32647a75c23f29cd4d13"
+          "url": "https://github.com/flipperdevices/openocd/releases/download/flipper-v2/openocd-flipper-v2-darwin-arm64.tar.gz",
+          "sha256": "cdfd14079f1e105cb9e6fad19cd7abdb1f4c3289f781bd7d7a2b44316e62664f"
         },
         "windows-x64": {
-          "url": "https://github.com/flipperdevices/openocd/releases/download/flipper-v1/openocd-flipper-v1-windows-x64.zip",
-          "sha256": "55b0c7b0c8d4d93813423dba4ef7c2b2c9e465fa0599eac6faeeeef1ba3eb862"
+          "url": "https://github.com/flipperdevices/openocd/releases/download/flipper-v2/openocd-flipper-v2-windows-x64.zip",
+          "sha256": "c221e2364562f21cb71679605a934d1a07cfd28ddd2acd77658a47da4deb7335"
         },
         "windows-arm64": {
-          "url": "https://github.com/flipperdevices/openocd/releases/download/flipper-v1/openocd-flipper-v1-windows-arm64.zip",
-          "sha256": "15d1ca859afb3ce0ce60baebe24a606dc147ee2d7b03811db09d46055bd48fea"
+          "url": "https://github.com/flipperdevices/openocd/releases/download/flipper-v2/openocd-flipper-v2-windows-arm64.zip",
+          "sha256": "70e20d589073743682e6b3f4d0bd925d8f91328b10de7fdd5079b5fc0be32afe"
         }
       }
     },
