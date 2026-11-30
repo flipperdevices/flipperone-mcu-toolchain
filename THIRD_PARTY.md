@@ -17,7 +17,7 @@ License texts that ship inside an upstream archive stay in the bundle:
 | Raspberry Pi Pico SDK, with TinyUSB, without BTstack | 2.3.1 | BSD-3-Clause; TinyUSB MIT | <https://github.com/raspberrypi/pico-sdk/tree/2.3.1> (included in the bundle as source) |
 | picotool | 2.3.1 | BSD-3-Clause | <https://github.com/raspberrypi/picotool/tree/2.3.1> |
 | pioasm | 2.3.1 | BSD-3-Clause | <https://github.com/raspberrypi/pico-sdk/tree/2.3.1/tools/pioasm> |
-| OpenOCD, Flipper build (mainline plus patches; libusb, hidapi, libftdi1, jimtcl and libjaylink linked statically, their licenses in `tools/openocd/licenses/`) | 0.12.0+dev-flipper-v1 | GPL-2.0-or-later | <https://github.com/flipperdevices/openocd/releases/tag/flipper-v1> |
+| OpenOCD, Flipper build (mainline plus patches; libusb, hidapi, libftdi1, jimtcl and libjaylink linked statically, their licenses in `tools/openocd/licenses/`) | 0.12.0+dev-flipper-v2 | GPL-2.0-or-later | <https://github.com/flipperdevices/openocd/releases/tag/flipper-v2> |
 | libusb (Linux bundles, Debian package `libusb-1.0-0`) | 1.0.26-1 | LGPL-2.1-or-later | <https://snapshot.debian.org/package/libusb-1.0/2:1.0.26-1/> |
 | libftdi1 (Linux bundles, Debian package `libftdi1-2`) | 1.5-6 | LGPL-2.1-only | <https://snapshot.debian.org/package/libftdi1/1.5-6/> |
 | hidapi (Linux bundles, Debian package `libhidapi-hidraw0`) | 0.13.1-1 | GPL-3.0-only OR BSD-3-Clause OR HIDAPI license; redistributed under BSD-3-Clause | <https://snapshot.debian.org/package/hidapi/0.13.1-1/> |
