@@ -60,6 +60,18 @@ def test_sh_is_idempotent_and_switches_bundles(tmp_path, mf, shell):
     assert switched['FLIPPERONE_TOOLCHAIN_ROOT'] == str(two)
 
 
+@pytest.mark.skipif(not SHELLS, reason='no bash or zsh')
+@pytest.mark.parametrize('shell', SHELLS)
+def test_sh_finds_its_root_with_cdpath_set(tmp_path, mf, shell):
+    # cd goes to decoy/bundle through CDPATH and prints it (zsh: only when interactive); the root must be ./bundle
+    root = fake_bundle(tmp_path / 'bundle', mf).resolve()
+    (tmp_path / 'decoy' / 'bundle').mkdir(parents=True)
+    flags = '-fic' if shell == 'zsh' else '-c'
+    script = f'CDPATH="{tmp_path / "decoy"}:."; . bundle/fbtenv.sh; printf %s "$FLIPPERONE_TOOLCHAIN_ROOT"'
+    out = subprocess.run([shell, flags, script], cwd=tmp_path, check=True, capture_output=True, text=True).stdout
+    assert out == str(root)
+
+
 @pytest.mark.skipif(not shutil.which('bash'), reason='no bash')
 def test_sh_refuses_to_run_as_a_program(tmp_path, mf):
     root = fake_bundle(tmp_path / 'b', mf)

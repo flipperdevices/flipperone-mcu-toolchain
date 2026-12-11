@@ -67,7 +67,7 @@ else
     echo "fbtenv.sh: source this file from bash or zsh" >&2
     return 1 2>/dev/null || exit 1
 fi
-_fo_root="$(cd "$(dirname "$_fo_script")" && pwd -P)" || return 1
+_fo_root="$(CDPATH= cd -- "$(dirname -- "$_fo_script")" >/dev/null && pwd -P)" || return 1
 if [ -n "${{_FLIPPERONE_TOOLCHAIN_PATH:-}}" ]; then
     case "$PATH" in
         "$_FLIPPERONE_TOOLCHAIN_PATH":*) PATH="${{PATH#"$_FLIPPERONE_TOOLCHAIN_PATH":}}" ;;
