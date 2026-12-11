@@ -14,7 +14,7 @@ int main(void) {
     pio_sm_init(pio0, 0, offset, &config);
     pio_sm_set_enabled(pio0, 0, true);
     for(;;) {
-        printf("blink\n");
+        printf("blink %.3f\n", time_us_64() / 1e6);
         sleep_ms(1000);
     }
 }

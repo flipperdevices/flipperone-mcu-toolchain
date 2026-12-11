@@ -110,9 +110,38 @@ def install_archive(c: Component, manifest: Manifest, platform: Platform, bundle
         copy_licenses(tree, c.license_files, bundle / 'licenses' / c.name)
         if c.raw.get('restamp_pyc'):
             print(f'  re-stamped {restamp_pyc_sources(tree)} sources to match their .pyc', flush=True)
-        os.replace(select_root(tree, asset.root), target)
+        root = select_root(tree, asset.root)
+        replace_shared(c, platform, root, Path(tmp), cache, offline, mirror)
+        os.replace(root, target)
     if c.raw.get('runpath') and platform.os == 'linux':
         set_runpath(patchelf(manifest, cache, offline, mirror), bundle / c.exe(platform), c.raw['runpath'])
+
+
+def replace_shared(c: Component, platform: Platform, root: Path, work: Path, cache: Path,
+                   offline: bool, mirror: Mirror | None = None) -> None:
+    """Swap c's shared directories in the unpacked `root` for the source platform's."""
+    shared = c.shared(platform)
+    if shared is None:
+        return
+    print(f'  {", ".join(shared.paths)} from {shared.source}', flush=True)
+    archive = fetch(shared.asset.url, shared.asset.sha256, cache / 'downloads', offline, mirror)
+    extract(archive, work / 'shared', shared.asset.exclude)
+    source = select_root(work / 'shared', shared.asset.root)
+    own = work / 'own'
+    for rel in shared.paths:
+        if not (root / rel).is_dir() or not (source / rel).is_dir():
+            raise InstallError(f'{c.name}: shared {rel} is not a directory in both archives')
+        (own / rel).parent.mkdir(parents=True, exist_ok=True)
+        os.replace(root / rel, own / rel)
+        os.replace(source / rel, root / rel)
+    for rel in shared.keep:
+        target = root / rel
+        if target.is_dir() and not target.is_symlink():
+            rmtree(target)
+        elif target.exists() or target.is_symlink():
+            target.unlink()
+        if (own / rel).exists() or (own / rel).is_symlink():
+            os.replace(own / rel, target)
 
 
 def install_deb(c: Component, manifest: Manifest, platform: Platform, bundle: Path, cache: Path,

@@ -99,19 +99,41 @@ jobs:
         run: |
           # shellcheck source=/dev/null
           . "$RUNNER_TEMP/$UNPACKED/fbtenv.sh"
-          python3 tests/smoke/run.py
+          python3 tests/smoke/run.py --digest-out "$RUNNER_TEMP/digest/${{ matrix.platform }}.json"
       - name: Smoke test (PowerShell)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           . "$env:RUNNER_TEMP\$env:UNPACKED\fbtenv.ps1"
-          python tests/smoke/run.py
+          python tests/smoke/run.py --digest-out "$env:RUNNER_TEMP\digest\${{ matrix.platform }}.json"
       - name: Smoke test (cmd)
         if: runner.os == 'Windows'
         shell: cmd
         run: |
           call "%RUNNER_TEMP%\%UNPACKED%\fbtenv.cmd"
           python tests/smoke/run.py --skip-blink
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ matrix.platform }}
+          path: ${{ runner.temp }}/digest/
+          if-no-files-found: error
+
+  # Every platform builds blink to the same bytes from the same shared GCC directories
+  same-bytes:
+    needs: assemble
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-*
+          path: digests
+          merge-multiple: true
+      - run: python tests/smoke/compare.py digests
 
   # The oldest supported glibc, and none of the USB libraries the bundle ships
   oldest-glibc:
@@ -176,7 +198,7 @@ jobs:
   # change to the ruleset: it fails unless every job above succeeded.
   ok:
     if: always()
-    needs: [lint, assemble, oldest-glibc, docker]
+    needs: [lint, assemble, same-bytes, oldest-glibc, docker]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

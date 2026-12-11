@@ -51,6 +51,13 @@ Use only upstream releases that are at least two weeks old.
   - Set `runpath` on the binary, so it loads them from `tools/lib`.
   - The smoke test's `ldd` check fails if a library is missing or comes from the system.
 - **patchelf:** bump `patchelf.version` and its three wheel URLs, then run `pin`.
+- **Arm GCC:** every bundle takes GCC's target libraries (newlib, libgcc, libstdc++, the
+  crt objects) from the linux-x86_64 archive: `shared` in `manifest.json`. xPack builds
+  them separately for each host, with that host's build paths in newlib's assert strings
+  and, on macOS, another member order, so firmware linked against another host's copy
+  differs in its bytes. Its `paths` name the GCC version; update them with it. CI's
+  `same-bytes` job checks that the smoke project builds to the same bytes on every
+  platform.
 - **clang-format, clang-tidy, clangd:** keep them on one LLVM release. When a wheel for
   that exact version is missing, take the closest one available.
 
@@ -82,7 +89,7 @@ Use only upstream releases that are at least two weeks old.
 
 | Kind | Keys |
 | --- | --- |
-| `archive` | `assets`: per platform (or `any`), `{url, sha256}`, plus optional `root` and `exclude` (fnmatch patterns to skip), or `{"same_as": "<platform>"}` to install that platform's archive (x64 tools on windows-arm64). `root` selects what gets installed: unset installs the single top-level directory, or the whole archive if there isn't exactly one; `""` installs the archive root; a path installs that directory. Optional: `root` at component level as the default, `restamp_pyc` (Python trees), and `runpath` (Linux only: RUNPATH set on `exe`, starting with `$ORIGIN`). |
+| `archive` | `assets`: per platform (or `any`), `{url, sha256}`, plus optional `root` and `exclude` (fnmatch patterns to skip), or `{"same_as": "<platform>"}` to install that platform's archive (x64 tools on windows-arm64). `root` selects what gets installed: unset installs the single top-level directory, or the whole archive if there isn't exactly one; `""` installs the archive root; a path installs that directory. Optional: `root` at component level as the default, `restamp_pyc` (Python trees), `runpath` (Linux only: RUNPATH set on `exe`, starting with `$ORIGIN`), and `shared`, `{from, paths, keep}`: every bundle takes the directories in `paths` (under the installed root) from the `from` platform's asset, except those in `keep`, inside them, which each bundle takes from its own. |
 | `git` | `url`, `ref` (the tag), `commit` (full sha1). Optional: `submodules`, `{path: commit}`, which checks out only these; `keep`, `{submodule path: [files]}`, which keeps only those files. |
 | `pip` | `interpreter`: the name of an earlier component. `requirements`: the lock file. |
 | `deb` | `assets`: per Linux platform, `{url, sha256, files}`, where `files` maps an installed soname to its path in the package (`usr/lib/<triplet>/lib….so.N.M`). Installed only on the listed platforms. Each file gets RUNPATH `$ORIGIN`. |

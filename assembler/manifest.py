@@ -1,7 +1,8 @@
 """manifest.json: the single source of truth for what goes into a bundle.
 
 Components install in manifest order. Kinds:
-- archive: a per-platform (or "any") upstream archive, unpacked into `dest`.
+- archive: a per-platform (or "any") upstream archive, unpacked into `dest`. `shared`
+  directories come from one platform's archive in every bundle.
 - git: a repository at a pinned commit, with pinned submodules, copied without .git.
 - pip: hash-locked wheels installed into the interpreter of another component.
 - deb: shared libraries taken from a Debian package, for the platforms it lists. Several
@@ -50,6 +51,15 @@ class Asset:
 
 
 @dataclass(frozen=True)
+class Shared:
+    """Directories of an archive component that every bundle takes from one platform's asset."""
+    source: str  # the platform whose asset they come from
+    asset: Asset
+    paths: tuple[str, ...]  # under the installed root, replaced as a whole
+    keep: tuple[str, ...]  # inside `paths`: each bundle keeps its own (host programs)
+
+
+@dataclass(frozen=True)
 class Component:
     name: str
     kind: str
@@ -70,6 +80,16 @@ class Component:
     def _asset(self, spec: dict) -> Asset:
         return Asset(url=spec['url'], sha256=spec['sha256'], root=spec.get('root', self.raw.get('root')),
                      exclude=tuple(spec.get('exclude', ())), files=tuple(sorted(spec.get('files', {}).items())))
+
+    def shared(self, platform: Platform) -> Shared | None:
+        """The directories this platform's bundle takes from another asset; None if none."""
+        spec = self.raw.get('shared')
+        if not spec:
+            return None
+        source = self.asset(PLATFORMS[spec['from']])
+        if source == self.asset(platform):
+            return None
+        return Shared(spec['from'], source, tuple(spec['paths']), tuple(spec.get('keep', ())))
 
     def applies_to(self, platform: Platform) -> bool:
         """Whether this component goes into the platform's bundle (deb, files: only where listed)."""
@@ -139,6 +159,24 @@ def _check_download(where: str, key: str, spec: dict) -> list[str]:
     return errors
 
 
+def _check_shared(where: str, shared: object, assets: dict) -> list[str]:
+    if not isinstance(shared, dict) or not set(shared) <= {'from', 'paths', 'keep'}:
+        return [f'{where}: shared takes from, paths and keep']
+    errors = []
+    source = assets.get(shared.get('from'))
+    if not isinstance(source, dict) or 'same_as' in source:
+        errors.append(f'{where}: shared from must name a platform with its own asset')
+    paths, keep = shared.get('paths'), shared.get('keep', [])
+    if not isinstance(paths, list) or not paths or not all(_rel_path_ok(p) for p in paths):
+        return errors + [f'{where}: shared paths must be a non-empty list of relative paths']
+    if any(a != b and b.startswith(a + '/') for a in paths for b in paths):
+        errors.append(f'{where}: shared paths must not nest')
+    if not isinstance(keep, list) or not all(_rel_path_ok(k) and any(k.startswith(p + '/') for p in paths)
+                                             for k in keep):
+        errors.append(f'{where}: shared keep must list relative paths inside shared paths')
+    return errors
+
+
 def validate(data: dict) -> list[str]:
     """Every problem with a parsed manifest, as human-readable strings."""
     errors: list[str] = []
@@ -195,6 +233,8 @@ def validate(data: dict) -> list[str]:
                 script = check['script']
                 if not _rel_path_ok(script) or not (REPO_ROOT / script).is_file():
                     errors.append(f'{where}: check script missing')
+        if 'shared' in c and kind != 'archive':
+            errors.append(f'{where}: shared needs an archive component')
         if 'runpath' in c:
             if kind != 'archive' or 'exe' not in c:
                 errors.append(f'{where}: runpath needs an archive component with exe')
@@ -261,6 +301,8 @@ def validate(data: dict) -> list[str]:
                 root = spec.get('root', c.get('root'))
                 if root not in (None, '') and not _rel_path_ok(root):
                     errors.append(f'{where}/{key}: root must be a relative posix path')
+            if 'shared' in c:
+                errors += _check_shared(where, c['shared'], assets)
         elif kind == 'git':
             if not str(c.get('url', '')).startswith('https://'):
                 errors.append(f'{where}: url must be https')

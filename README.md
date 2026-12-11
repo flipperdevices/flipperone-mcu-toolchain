@@ -14,7 +14,7 @@ Download them from the [releases](https://github.com/flipperdevices/flipperone-m
 
 ## Contents
 
-- Arm GCC 14.2.1 (xPack), with GDB
+- Arm GCC 14.2.1 (xPack), with GDB. Its target libraries come from the Linux x86_64 archive in every bundle, so a project builds to the same bytes on every platform.
 - Pico SDK 2.3.1, with TinyUSB and without BTstack
 - picotool and pioasm 2.3.1
 - OpenOCD, [Flipper's build](https://github.com/flipperdevices/openocd): mainline plus FreeRTOS thread support on Cortex-M33
