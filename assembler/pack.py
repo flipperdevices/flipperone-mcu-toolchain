@@ -75,7 +75,8 @@ def pack_tar_gz(root: Path, out: Path, epoch: int) -> None:
 
 def _zip_info(name: str, mtime: int) -> zipfile.ZipInfo:
     """A zip entry whose time survives extraction: DOS time in UTC plus the exact UTC
-    mtime in an extended-timestamp field, which Info-ZIP and Python honour."""
+    mtime in an extended-timestamp field, which Info-ZIP and libarchive (Windows' tar.exe)
+    honour. Python's zipfile restores no mtimes."""
     info = zipfile.ZipInfo(name, time.gmtime(max(mtime, ZIP_MIN_EPOCH))[:6])
     info.create_system = 3
     info.extra = b'UT' + struct.pack('<HBl', 5, 1, max(mtime, ZIP_MIN_EPOCH))

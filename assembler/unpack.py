@@ -29,10 +29,28 @@ def _excluded(name: str, exclude: tuple[str, ...]) -> bool:
     return any(fnmatch.fnmatchcase(name.rstrip('/'), pattern) for pattern in exclude)
 
 
-def _extract_zip(archive: Path, dest: Path, exclude: tuple[str, ...]) -> None:
+def _skipped(name: str, exclude: tuple[str, ...], only: tuple[str, ...] | None) -> bool:
+    if _excluded(name, exclude):
+        return True
+    name = name.removeprefix('./').rstrip('/')
+    return only is not None and not any(name == p or name.startswith(p + '/') for p in only)
+
+
+def member_names(archive: Path) -> list[str]:
+    """The member paths of a tar or zip archive, without a leading ./ or trailing /."""
+    if archive.name.endswith(('.zip', '.whl')):
+        with zipfile.ZipFile(archive) as zf:
+            names = zf.namelist()
+    else:
+        with tarfile.open(archive) as tf:
+            names = tf.getnames()
+    return [n.removeprefix('./').rstrip('/') for n in names if n.removeprefix('./').rstrip('/')]
+
+
+def _extract_zip(archive: Path, dest: Path, exclude: tuple[str, ...], only: tuple[str, ...] | None) -> None:
     with zipfile.ZipFile(archive) as zf:
         for info in zf.infolist():
-            if _excluded(info.filename, exclude):
+            if _skipped(info.filename, exclude, only):
                 continue
             rel = _check_member(info.filename.rstrip('/') or '.')
             target = dest.joinpath(*rel.parts)
@@ -72,20 +90,21 @@ def deb_data(archive: Path) -> bytes:
     raise UnsafeArchive(f'{archive.name}: no data.tar.xz, data.tar.gz or data.tar')
 
 
-def extract(archive: Path, dest: Path, exclude: tuple[str, ...] = ()) -> None:
+def extract(archive: Path, dest: Path, exclude: tuple[str, ...] = (), only: tuple[str, ...] | None = None) -> None:
     """Unpack `archive` into the (new or empty) directory `dest`, skipping members whose
-    archive path matches an `exclude` pattern (fnmatch)."""
+    archive path matches an `exclude` pattern (fnmatch) and, with `only`, members outside
+    those archive paths."""
     dest.mkdir(parents=True, exist_ok=True)
     if any(dest.iterdir()):
         raise FileExistsError(f'{dest} is not empty')
     name = archive.name
     if name.endswith(('.zip', '.whl')):
-        _extract_zip(archive, dest, exclude)
+        _extract_zip(archive, dest, exclude, only)
     elif name.endswith(('.tar.gz', '.tgz', '.tar.xz', '.tar.bz2', '.tar', '.deb')):
         source = {'fileobj': io.BytesIO(deb_data(archive))} if name.endswith('.deb') else {'name': archive}
         with tarfile.open(**source) as tf:
             # The "data" filter rejects absolute paths, "..", links leaving dest and device files.
-            members = [m for m in tf.getmembers() if not _excluded(m.name, exclude)]
+            members = [m for m in tf.getmembers() if not _skipped(m.name, exclude, only)]
             tf.extractall(dest, members=members, filter='data')
     else:
         raise ValueError(f'unsupported archive type: {name}')

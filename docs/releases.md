@@ -22,7 +22,8 @@ How to cut a release: [CONTRIBUTING.md](../CONTRIBUTING.md).
 ## Bundle layout
 
 ```
-toolchain.json            tag, platform, source commit, every component's version, URL and hash
+toolchain.json            tag, platform, source commit, every component's version, URL and hash,
+                          and where shared directories come from
 SHA256SUMS                hash of every file in the bundle
 fbtenv.sh | fbtenv.ps1, fbtenv.cmd
 cmake/initial-cache.cmake
