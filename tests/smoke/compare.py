@@ -3,7 +3,7 @@
     python3 tests/smoke/compare.py <directory of run.py --digest-out files>
 
 Every platform in the manifest needs a file, and all of them the same blink.uf2 and the
-same shared GCC directories (manifest `shared`).
+same shared directories (manifest `shared`; none at all is fine too).
 """
 
 from __future__ import annotations
@@ -18,7 +18,8 @@ sys.path.insert(0, str(REPO))
 
 from assembler import manifest  # noqa: E402
 
-KEYS = ('blink_uf2', 'gcc_shared')
+KEYS = ('blink_uf2', 'shared')
+OPTIONAL = ('shared',)  # absent everywhere when no component shares directories
 
 
 def problems(records: dict[str, dict], platforms: tuple[str, ...]) -> list[str]:
@@ -26,6 +27,8 @@ def problems(records: dict[str, dict], platforms: tuple[str, ...]) -> list[str]:
     found = [f'{name}: no record' for name in platforms if name not in records]
     for key in KEYS:
         values = {name: record.get(key) for name, record in records.items()}
+        if key in OPTIONAL and not any(values.values()):
+            continue
         found += [f'{name}: no {key}' for name, value in values.items() if not value]
         if len({value for value in values.values() if value}) > 1:
             pairs = sorted((name, value) for name, value in values.items() if value)
@@ -34,9 +37,9 @@ def problems(records: dict[str, dict], platforms: tuple[str, ...]) -> list[str]:
 
 
 def table(records: dict[str, dict]) -> str:
-    rows = [f'| {name} | `{record.get("blink_uf2")}` | `{record.get("gcc_shared")}` |'
+    rows = [f'| {name} | `{record.get("blink_uf2")}` | `{record.get("shared")}` |'
             for name, record in sorted(records.items())]
-    return '\n'.join(['| Platform | blink.uf2 | shared GCC directories |', '| --- | --- | --- |', *rows]) + '\n'
+    return '\n'.join(['| Platform | blink.uf2 | shared directories |', '| --- | --- | --- |', *rows]) + '\n'
 
 
 def main(argv: list[str] | None = None) -> int:

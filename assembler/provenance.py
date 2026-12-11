@@ -25,7 +25,7 @@ def toolchain_json(manifest: Manifest, platform: Platform, tag: str, source_comm
             shared = c.shared(platform) if c.kind == 'archive' else None
             if shared:
                 entry['shared'] = {'from': shared.source, 'url': shared.asset.url, 'sha256': shared.asset.sha256,
-                                   'paths': list(shared.paths)}
+                                   'paths': list(shared.paths), 'keep': list(shared.keep)}
         elif c.kind == 'git':
             entry.update(url=c.raw['url'], commit=c.raw['commit'], submodules=c.raw.get('submodules', {}))
         elif c.kind == 'pip':

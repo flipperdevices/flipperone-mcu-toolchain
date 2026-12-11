@@ -6,7 +6,9 @@ live in [`python/`](../python/README.md).
 
 ## Updating a component
 
-Use only upstream releases that are at least two weeks old.
+Use only upstream releases that are at least two weeks old. Releases of
+[Flipper's OpenOCD](https://github.com/flipperdevices/openocd) are ours: pin them as soon as
+they are out.
 
 1. **Edit the component in `manifest.json`.** Typical changes:
    - `version` and the asset URLs
@@ -55,9 +57,11 @@ Use only upstream releases that are at least two weeks old.
   crt objects) from the linux-x86_64 archive: `shared` in `manifest.json`. xPack builds
   them separately for each host, with that host's build paths in newlib's assert strings
   and, on macOS, another member order, so firmware linked against another host's copy
-  differs in its bytes. Its `paths` name the GCC version; update them with it. CI's
-  `same-bytes` job checks that the smoke project builds to the same bytes on every
-  platform.
+  differs in its bytes. A project gets the same image on every platform when it also maps
+  its own paths (`-ffile-prefix-map`), and the same ELF with `-fno-ident` too: each host's
+  compiler names itself in `.comment`. The `paths` name the GCC version; update them with
+  it. CI's `same-bytes` job checks that the smoke project builds to the same bytes on
+  every platform.
 - **clang-format, clang-tidy, clangd:** keep them on one LLVM release. When a wheel for
   that exact version is missing, take the closest one available.
 

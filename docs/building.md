@@ -27,7 +27,7 @@ It checks:
 - on Linux, that every tool finds its libraries; on Windows, Microsoft's signature on the bundled runtime DLLs
 - a small RP2350 project (`tests/smoke/blink`), built once with the env and once with only the initial cache to the same bytes, and parsed by clangd
 
-`--digest-out FILE` writes the project's `blink.uf2` hash and a hash of GCC's shared directories (the `shared` key in `manifest.json`). In CI the `same-bytes` job collects them from every platform and fails unless they all agree:
+`--digest-out FILE` writes the project's `blink.uf2` hash and a hash of the shared directories (the `shared` key in `manifest.json`). In CI the `same-bytes` job collects them from every platform and fails unless they all agree:
 
 ```shell
 python3 tests/smoke/compare.py <directory of digest files>

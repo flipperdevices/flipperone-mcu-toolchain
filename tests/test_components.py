@@ -211,6 +211,49 @@ def test_toolchain_json_records_the_shared_archive():
     source = c.asset(PLATFORMS['linux-x86_64'])
     darwin = json.loads(provenance.toolchain_json(mf, PLATFORMS['darwin-arm64'], 'v0', 'c' * 40, 0))
     assert darwin['components'][c.name]['shared'] == {
-        'from': 'linux-x86_64', 'url': source.url, 'sha256': source.sha256, 'paths': list(c.raw['shared']['paths'])}
+        'from': 'linux-x86_64', 'url': source.url, 'sha256': source.sha256, 'paths': list(c.raw['shared']['paths']),
+        'keep': list(c.raw['shared']['keep'])}
     linux = json.loads(provenance.toolchain_json(mf, PLATFORMS['linux-x86_64'], 'v0', 'c' * 40, 0))
     assert 'shared' not in linux['components'][c.name]
+
+
+def install_gcc(tmp_path, fake_tools, own_entries, source_entries=None):
+    from tests.test_unpack import tar_with
+    served, _ = fake_tools
+    mf = manifest.load()
+    c = mf.component('arm-none-eabi-gcc')
+    served[c.asset(PLATFORMS['linux-x86_64']).url] = (
+        gcc_archive(tmp_path / 'linux.tar.gz', 'linux') if source_entries is None
+        else tar_with(tmp_path / 'linux.tar.gz', source_entries))
+    served[c.asset(PLATFORMS['darwin-arm64']).url] = tar_with(tmp_path / 'darwin.tar.gz', own_entries)
+    bundle = tmp_path / 'bundle'
+    bundle.mkdir()
+    components.install(c, mf, PLATFORMS['darwin-arm64'], bundle, tmp_path / 'cache', offline=True)
+    return bundle / c.dest / 'lib/gcc/arm-none-eabi/14.2.1'
+
+
+DARWIN_BASE = [
+    ('xpack/bin/arm-none-eabi-gcc', 'file', b'darwin gcc'),
+    ('xpack/arm-none-eabi/lib/libc.a', 'file', b'darwin libc'),
+    ('xpack/lib/gcc/arm-none-eabi/14.2.1/libgcc.a', 'file', b'darwin libgcc'),
+]
+
+
+def test_a_kept_directory_the_bundle_lacks_is_not_taken_from_the_source(tmp_path, fake_tools):
+    target = install_gcc(tmp_path, fake_tools, DARWIN_BASE + [
+        ('xpack/lib/gcc/arm-none-eabi/14.2.1/plugin/darwin.so', 'file', b'host plugin')])
+    assert not (target / 'install-tools').exists()
+    assert (target / 'libgcc.a').read_text() == 'linux libgcc'
+
+
+def test_a_kept_symlink_stays_a_symlink(tmp_path, fake_tools):
+    target = install_gcc(tmp_path, fake_tools, DARWIN_BASE + [
+        ('xpack/lib/gcc/arm-none-eabi/14.2.1/plugin/darwin.so', 'file', b'host plugin'),
+        ('xpack/lib/gcc/arm-none-eabi/14.2.1/install-tools', 'symlink', 'plugin')])
+    assert (target / 'install-tools').is_symlink() and os.readlink(target / 'install-tools') == 'plugin'
+
+
+def test_a_keep_path_in_neither_archive_fails(tmp_path, fake_tools):
+    linux = [(name.replace('darwin', 'linux'), kind, payload) for name, kind, payload in DARWIN_BASE]
+    with pytest.raises(components.InstallError, match='is in neither archive'):
+        install_gcc(tmp_path, fake_tools, DARWIN_BASE, linux)

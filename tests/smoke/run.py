@@ -10,8 +10,8 @@ and picotool, once with the env and once with only cmake/initial-cache.cmake, to
 bytes, and clangd parses it with the bundled GCC's headers. In a container whose ENV
 already holds the variables, run it without sourcing anything.
 
---digest-out writes blink.uf2's hash and the hash of the GCC directories every bundle
-shares (manifest `shared`); compare.py checks that all platforms agree.
+--digest-out writes blink.uf2's hash and the hash of the directories every bundle shares
+(manifest `shared`); compare.py checks that all platforms agree.
 """
 
 from __future__ import annotations
@@ -215,22 +215,27 @@ def check_clangd(root: Path, build: Path) -> None:
     check('All checks completed, 0 errors' in output, 'clangd parses blink.c without errors')
 
 
-def shared_digest(root: Path, mf: manifest.Manifest) -> str:
-    """One hash over the GCC directories that every platform takes from the same archive."""
-    c = mf.component('arm-none-eabi-gcc')
-    spec = c.raw['shared']
-    base = root / c.dest
+def shared_digest(root: Path, mf: manifest.Manifest) -> str | None:
+    """One hash over the directories every platform takes from the same archive (manifest
+    `shared`); None if no component shares any."""
     entries = {}
-    for rel in spec['paths']:
-        for path in (base / rel).rglob('*'):
-            name = path.relative_to(base).as_posix()
-            if any(name == k or name.startswith(k + '/') for k in spec.get('keep', ())):
-                continue
-            if path.is_symlink():
-                entries[name] = f'-> {os.readlink(path)}'
-            elif path.is_file():
-                with path.open('rb') as stream:
-                    entries[name] = hashlib.file_digest(stream, 'sha256').hexdigest()
+    for c in mf.components:
+        spec = c.raw.get('shared')
+        if not spec:
+            continue
+        base = root / c.dest
+        for rel in spec['paths']:
+            for path in (base / rel).rglob('*'):
+                name = path.relative_to(root).as_posix()
+                if any(name == f'{c.dest}/{k}' or name.startswith(f'{c.dest}/{k}/') for k in spec.get('keep', ())):
+                    continue
+                if path.is_symlink():
+                    entries[name] = f'-> {os.readlink(path)}'
+                elif path.is_file():
+                    with path.open('rb') as stream:
+                        entries[name] = hashlib.file_digest(stream, 'sha256').hexdigest()
+    if not entries:
+        return None
     # By name, not by Path: Windows paths compare case-insensitively
     return hashlib.sha256('\n'.join(f'{name} {entries[name]}' for name in sorted(entries)).encode()).hexdigest()
 
@@ -275,7 +280,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.digest_out:
         args.digest_out.parent.mkdir(parents=True, exist_ok=True)
         args.digest_out.write_text(json.dumps({'platform': platform.name, 'blink_uf2': digest,
-                                               'gcc_shared': shared_digest(root, mf)}, indent=2) + '\n')
+                                               'shared': shared_digest(root, mf)}, indent=2) + '\n')
     print('[smoke] passed')
     return 0
 

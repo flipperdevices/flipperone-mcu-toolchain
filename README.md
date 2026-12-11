@@ -14,10 +14,10 @@ Download them from the [releases](https://github.com/flipperdevices/flipperone-m
 
 ## Contents
 
-- Arm GCC 14.2.1 (xPack), with GDB. Its target libraries come from the Linux x86_64 archive in every bundle, so a project builds to the same bytes on every platform.
+- Arm GCC 14.2.1 (xPack), with GDB. Its target libraries come from the Linux x86_64 archive in every bundle, so a project that maps its paths (`-ffile-prefix-map`) builds the same firmware image on every platform; for the same ELF, also pass `-fno-ident`.
 - Pico SDK 2.3.1, with TinyUSB and without BTstack
 - picotool and pioasm 2.3.1
-- OpenOCD, [Flipper's build](https://github.com/flipperdevices/openocd): mainline plus FreeRTOS thread support on Cortex-M33
+- OpenOCD, [Flipper's build](https://github.com/flipperdevices/openocd): mainline plus FreeRTOS thread support on Cortex-M33, the RP2350 `CPACR` fix and CMSIS-DAP probe selection by `adapter usb location`
 - CMake, Ninja, ccache, uv
 - Python 3.12 with the firmware's build packages ([python/README.md](python/README.md))
 - clangd, clang-format and clang-tidy (LLVM 22)

@@ -163,7 +163,8 @@ def _check_shared(where: str, shared: object, assets: dict) -> list[str]:
     if not isinstance(shared, dict) or not set(shared) <= {'from', 'paths', 'keep'}:
         return [f'{where}: shared takes from, paths and keep']
     errors = []
-    source = assets.get(shared.get('from'))
+    source_name = shared.get('from')
+    source = assets.get(source_name) if isinstance(source_name, str) and source_name in PLATFORMS else None
     if not isinstance(source, dict) or 'same_as' in source:
         errors.append(f'{where}: shared from must name a platform with its own asset')
     paths, keep = shared.get('paths'), shared.get('keep', [])

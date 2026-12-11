@@ -93,6 +93,8 @@ def test_every_tool_has_a_version_check(data):
     (lambda d: tool(d, 'arm-none-eabi-gcc')['shared'].update(source='x'), 'shared takes from, paths and keep'),
     (lambda d: tool(d, 'arm-none-eabi-gcc')['shared'].update({'from': 'windows-arm64'}), 'shared from'),
     (lambda d: tool(d, 'arm-none-eabi-gcc')['shared'].update({'from': 'beos-m68k'}), 'shared from'),
+    (lambda d: tool(d, 'arm-none-eabi-gcc')['shared'].update({'from': 'any'}), 'shared from'),
+    (lambda d: tool(d, 'arm-none-eabi-gcc')['shared'].update({'from': ['linux-x86_64']}), 'shared from'),
     (lambda d: tool(d, 'arm-none-eabi-gcc')['shared'].update(paths=[]), 'shared paths'),
     (lambda d: tool(d, 'arm-none-eabi-gcc')['shared'].update(paths=['../lib']), 'shared paths'),
     (lambda d: tool(d, 'arm-none-eabi-gcc')['shared'].update(paths=['lib', 'lib/gcc']), 'must not nest'),
