@@ -91,7 +91,7 @@ jobs:
           dir="$RUNNER_TEMP/$UNPACKED"
           mkdir -p "$dir"
           case '${{ matrix.platform }}' in
-            windows-*) unzip -q dist/*.zip -d "$dir" ;;
+            windows-*) python -m zipfile -e dist/*.zip "$dir" ;;  # the runners' Git Bash has no unzip
             *) tar -xzf dist/*.tar.gz -C "$dir" ;;
           esac
       - name: Smoke test (bash)
