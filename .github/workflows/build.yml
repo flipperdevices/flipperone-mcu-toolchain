@@ -91,7 +91,8 @@ jobs:
           dir="$RUNNER_TEMP/$UNPACKED"
           mkdir -p "$dir"
           case '${{ matrix.platform }}' in
-            windows-*) python -m zipfile -e dist/*.zip "$dir" ;;  # the runners' Git Bash has no unzip
+            # Windows' own bsdtar: the runners' Git Bash has no unzip, and mtimes must survive for the .pyc files
+            windows-*) /c/Windows/System32/tar.exe -xf dist/*.zip -C "$dir" ;;
             *) tar -xzf dist/*.tar.gz -C "$dir" ;;
           esac
       - name: Smoke test (bash)
