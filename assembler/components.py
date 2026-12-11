@@ -17,7 +17,7 @@ from pathlib import Path
 from .fetch import Mirror, fetch
 from .manifest import REPO_ROOT, Component, Manifest
 from .platforms import Platform, host_platform
-from .unpack import extract, select_root
+from .unpack import extract, member_names, select_root
 
 
 class InstallError(RuntimeError):
@@ -110,9 +110,47 @@ def install_archive(c: Component, manifest: Manifest, platform: Platform, bundle
         copy_licenses(tree, c.license_files, bundle / 'licenses' / c.name)
         if c.raw.get('restamp_pyc'):
             print(f'  re-stamped {restamp_pyc_sources(tree)} sources to match their .pyc', flush=True)
-        os.replace(select_root(tree, asset.root), target)
+        root = select_root(tree, asset.root)
+        replace_shared(c, platform, root, Path(tmp), cache, offline, mirror)
+        os.replace(root, target)
     if c.raw.get('runpath') and platform.os == 'linux':
         set_runpath(patchelf(manifest, cache, offline, mirror), bundle / c.exe(platform), c.raw['runpath'])
+
+
+def replace_shared(c: Component, platform: Platform, root: Path, work: Path, cache: Path,
+                   offline: bool, mirror: Mirror | None = None) -> None:
+    """Swap c's shared directories in the unpacked `root` for the source platform's."""
+    shared = c.shared(platform)
+    if shared is None:
+        return
+    print(f'  {", ".join(shared.paths)} from {shared.source}', flush=True)
+    archive = fetch(shared.asset.url, shared.asset.sha256, cache / 'downloads', offline, mirror)
+    names = member_names(archive)
+    top = shared.asset.root
+    if top is None:  # select_root's rule: a single top-level directory, else the archive root
+        tops = {n.split('/', 1)[0] for n in names}
+        top = tops.pop() if len(tops) == 1 and any('/' in n for n in names) else ''
+    under = [f'{top}/{rel}' if top else rel for rel in shared.paths]
+    kept = [f'{top}/{rel}' if top else rel for rel in shared.keep]
+    for rel, path in zip(shared.keep, kept, strict=True):
+        in_source = any(n == path or n.startswith(path + '/') for n in names)
+        if not in_source and not ((root / rel).exists() or (root / rel).is_symlink()):
+            raise InstallError(f'{c.name}: shared keep {rel} is in neither archive')
+    # The source's own copies of the kept directories are never unpacked
+    exclude = shared.asset.exclude + tuple(p for k in kept for p in (k, f'{k}/*'))
+    extract(archive, work / 'shared', exclude, only=tuple(under))
+    source = select_root(work / 'shared', shared.asset.root)
+    own = work / 'own'
+    for rel in shared.paths:
+        if not (root / rel).is_dir() or not (source / rel).is_dir():
+            raise InstallError(f'{c.name}: shared {rel} is not a directory in both archives')
+        (own / rel).parent.mkdir(parents=True, exist_ok=True)
+        os.replace(root / rel, own / rel)
+        os.replace(source / rel, root / rel)
+    for rel in shared.keep:
+        if (own / rel).exists() or (own / rel).is_symlink():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            os.replace(own / rel, root / rel)
 
 
 def install_deb(c: Component, manifest: Manifest, platform: Platform, bundle: Path, cache: Path,

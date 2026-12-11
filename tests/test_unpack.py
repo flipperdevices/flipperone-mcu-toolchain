@@ -158,3 +158,14 @@ def test_a_debian_package_cannot_write_outside(tmp_path):
     deb = deb_with(tmp_path / 'x.deb', [('../evil', b'x')])
     with pytest.raises(tarfile.FilterError):
         unpack.extract(deb, tmp_path / 'out')
+
+
+@pytest.mark.parametrize('suffix', ['tar.gz', 'zip'])
+def test_only_unpacks_the_listed_paths(tmp_path, suffix):
+    entries = [('top/keep/a', 'file', b'a'), ('top/keep/sub/b', 'file', b'b'), ('top/keeper', 'file', b'no'),
+               ('top/other/c', 'file', b'c')]
+    archive = (tar_with if suffix == 'tar.gz' else zip_with)(tmp_path / f'x.{suffix}', entries)
+    unpack.extract(archive, tmp_path / 'out', only=('top/keep',))
+    files = sorted(p.relative_to(tmp_path / 'out').as_posix() for p in (tmp_path / 'out').rglob('*') if p.is_file())
+    assert files == ['top/keep/a', 'top/keep/sub/b']
+    assert sorted(unpack.member_names(archive)) == sorted(name for name, _, _ in entries)

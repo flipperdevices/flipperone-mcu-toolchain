@@ -2,6 +2,8 @@
 
 Changes reach `dev` only through pull requests: branch from `dev` and open a pull request against it. A ruleset on `dev` requires the Build workflow's `ok` check, which passes when every other job did. CI does the following:
 - assembles all five platforms on their native runners and smoke-tests each bundle
+- checks that the smoke project builds to the same bytes on every platform, from the same
+  shared GCC directories
 - smoke-tests both Linux bundles on the oldest supported glibc, without the system USB
   libraries the bundle ships
 - builds the Docker image for both architectures
