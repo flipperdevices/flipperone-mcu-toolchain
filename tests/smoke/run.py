@@ -220,18 +220,19 @@ def shared_digest(root: Path, mf: manifest.Manifest) -> str:
     c = mf.component('arm-none-eabi-gcc')
     spec = c.raw['shared']
     base = root / c.dest
-    lines = []
+    entries = {}
     for rel in spec['paths']:
-        for path in sorted((base / rel).rglob('*')):
+        for path in (base / rel).rglob('*'):
             name = path.relative_to(base).as_posix()
             if any(name == k or name.startswith(k + '/') for k in spec.get('keep', ())):
                 continue
             if path.is_symlink():
-                lines.append(f'{name} -> {os.readlink(path)}')
+                entries[name] = f'-> {os.readlink(path)}'
             elif path.is_file():
                 with path.open('rb') as stream:
-                    lines.append(f'{name} {hashlib.file_digest(stream, "sha256").hexdigest()}')
-    return hashlib.sha256('\n'.join(lines).encode()).hexdigest()
+                    entries[name] = hashlib.file_digest(stream, 'sha256').hexdigest()
+    # By name, not by Path: Windows paths compare case-insensitively
+    return hashlib.sha256('\n'.join(f'{name} {entries[name]}' for name in sorted(entries)).encode()).hexdigest()
 
 
 def report(platform, digest: str) -> None:
