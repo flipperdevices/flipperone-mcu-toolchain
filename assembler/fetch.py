@@ -8,6 +8,7 @@ Whatever the source, the content must match the pinned sha256.
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import os
 import shutil
@@ -84,7 +85,8 @@ def _download(request: urllib.request.Request, target: Path, attempts: int = 4, 
             with _opener.open(request, timeout=timeout) as response, target.open('wb') as out:
                 shutil.copyfileobj(response, out, CHUNK)
             return
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
+        # A body cut short raises IncompleteRead, which is none of the others
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError) as error:
             if isinstance(error, urllib.error.HTTPError) and error.code in (401, 403, 404, 410):
                 raise FetchError(f'{url}: HTTP {error.code}') from error
             if attempt == attempts:

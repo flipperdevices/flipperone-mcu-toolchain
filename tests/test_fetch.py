@@ -1,4 +1,6 @@
 import hashlib
+import http.client
+import io
 import urllib.request
 
 import pytest
@@ -59,6 +61,25 @@ def test_no_mirror_copy_reports_both_failures(tmp_path, fake_net, monkeypatch):
     monkeypatch.setattr(fetch, 'mirror_assets', lambda _: {})
     with pytest.raises(fetch.FetchError, match='HTTP 404[\\s\\S]*mirror has no'):
         fetch.fetch(URL, SHA, tmp_path, mirror=fetch.Mirror('o/r', 'm'))
+
+
+class _CutShort(io.BytesIO):
+    """A chunked body that ends early."""
+
+    def read(self, *args):
+        raise http.client.IncompleteRead(b'')
+
+
+def test_a_download_cut_short_is_retried_then_a_fetch_error(tmp_path, monkeypatch):
+    monkeypatch.setattr(fetch.time, 'sleep', lambda seconds: None)
+    responses = [_CutShort(), io.BytesIO(DATA)]
+    monkeypatch.setattr(fetch._opener, 'open', lambda request, timeout: responses.pop(0))
+    fetch._download(fetch._request(URL), tmp_path / 'out')
+    assert (tmp_path / 'out').read_bytes() == DATA
+    # A FetchError is what sends fetch() to the mirror
+    monkeypatch.setattr(fetch._opener, 'open', lambda request, timeout: _CutShort())
+    with pytest.raises(fetch.FetchError, match='IncompleteRead'):
+        fetch._download(fetch._request(URL), tmp_path / 'out')
 
 
 @pytest.mark.parametrize('value', ['o/r', 'r@tag', 'o/r/x@tag', 'o/r@'])
