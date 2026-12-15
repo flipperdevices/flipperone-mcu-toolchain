@@ -53,11 +53,17 @@ def test_tar_rejects_escapes(tmp_path, entries):
     [('C:/evil', 'file', b'x')],
     [('ok/link', 'symlink', '../../outside')],
     [('ok/link', 'symlink', '/etc/passwd')],
+    # a/b is out itself, so a/b/c is out/c and points one level above it
+    [('a/b', 'symlink', '..'), ('a/b/c', 'symlink', '..'), ('a/b/c/evil', 'file', b'x')],
+    # link points inside until d/p exists, then a second member of its name is written through it
+    [('link', 'symlink', 'd/p/../../evil'), ('d/p', 'symlink', '..'), ('link', 'file', b'x')],
 ])
+@pytest.mark.filterwarnings('ignore:Duplicate name')  # zipfile, on the second link
 def test_zip_rejects_escapes(tmp_path, entries):
     archive = zip_with(tmp_path / 'a.zip', entries)
     with pytest.raises(unpack.UnsafeArchive):
         unpack.extract(archive, tmp_path / 'out')
+    assert not (tmp_path / 'evil').exists()
     assert not (tmp_path / 'evil').exists()
 
 

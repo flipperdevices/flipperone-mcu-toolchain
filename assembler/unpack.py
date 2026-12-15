@@ -5,7 +5,6 @@ from __future__ import annotations
 import fnmatch
 import io
 import os
-import posixpath
 import stat
 import tarfile
 import zipfile
@@ -48,12 +47,17 @@ def member_names(archive: Path) -> list[str]:
 
 
 def _extract_zip(archive: Path, dest: Path, exclude: tuple[str, ...], only: tuple[str, ...] | None) -> None:
+    root = dest.resolve()
     with zipfile.ZipFile(archive) as zf:
         for info in zf.infolist():
             if _skipped(info.filename, exclude, only):
                 continue
             rel = _check_member(info.filename.rstrip('/') or '.')
             target = dest.joinpath(*rel.parts)
+            # The name alone does not show a symlink that an earlier member put in the way
+            parent = dest.joinpath(*rel.parts[:-1]).resolve()
+            if target.is_symlink() or not parent.is_relative_to(root):
+                raise UnsafeArchive(f'member is behind a symlink: {info.filename}')
             mode = info.external_attr >> 16
             if info.is_dir() or stat.S_ISDIR(mode):
                 target.mkdir(parents=True, exist_ok=True)
@@ -61,8 +65,7 @@ def _extract_zip(archive: Path, dest: Path, exclude: tuple[str, ...], only: tupl
             target.parent.mkdir(parents=True, exist_ok=True)
             if stat.S_ISLNK(mode):
                 link = zf.read(info).decode()
-                resolved = PurePosixPath(*rel.parts[:-1], link)
-                if link.startswith('/') or '..' in PurePosixPath(posixpath.normpath(str(resolved))).parts:
+                if link.startswith('/') or not Path(os.path.normpath(parent / link)).is_relative_to(root):
                     raise UnsafeArchive(f'symlink escapes the archive: {info.filename} -> {link}')
                 os.symlink(link, target)
                 continue
